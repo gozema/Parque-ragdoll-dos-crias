@@ -551,7 +551,7 @@ const pts=c.seg.map((m,k)=>{if(wrap){const a=k*.55;m.position.set(Math.sin(a)*.3
 c.head.position.copy(pts[0]).z+=.14;if(wrap)c.head.position.set(0,.08,.3);c.jaws.forEach((q,i)=>q.rotation.y=(i?-1:1)*(.15+Math.abs(Math.sin(t*(close?.4:.12)))*.55));c.sac.position.copy(pts[5]);c.sac.scale.setScalar(.8+Math.sin(t*.1+c.x)*.2);
 c.legs.forEach(([u,w],i)=>{const d=i%2?1:-1,A=pts[1+(i>>1)],step=Math.sin(t*sp+i*1.9),B=V(A.x+d*.22,A.y+.12+Math.max(0,step)*.06,A.z+step*.07),C=wrap?V(A.x*.6,A.y-.28,A.z*.6):V(A.x+d*.34,A.y-.15,A.z+step*.13);u(A,B);w(B,C)})}}
 let t=0;
-function step(){t++;weather();
+function step(){t++;weather();yaw+=((keys.KeyO|0)-(keys.KeyI|0))*.04;
 if(wg>0||!(wk%196===0&&(atF()||(!me.ride&&dist(me,{x:-30,z:-23.4})<8)))){wk++;if(wg>0&&!--wg&&me.ride&&me.ride!==car){me.ride=null;me.x=-30;me.z=-19;me.y=0}}
 const wa=wk*Math.PI/784;wheel.rotation.z=wa;cabins.forEach((c,i)=>{const a=wa+i*Math.PI/4,o=c.position.clone();c.position.set(-30+Math.cos(a)*10,10.3+Math.sin(a)*10,-23.4);c.d=c.position.clone().sub(o)});
 toyStep();trainStep();parkStep();labsStep();netStep();
