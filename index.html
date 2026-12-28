@@ -595,7 +595,7 @@ const status=t=>$('srv').textContent=t;
 function tira(id){const o=outros.get(id);if(!o)return;[o.d.head,o.d.torso,...o.d.limbs,o.tag].forEach(m=>S.remove(m));outros.delete(id)}
 function sair(){vezNet++;const p=peer;peer=host=null;conns=[];if(p)p.destroy();[...outros.keys()].forEach(tira)}
 function etiqueta(t,selo){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.fillStyle='#1d1640';g.fillRect(0,0,256,64);g.fillStyle='#fff';g.font='bold 30px sans-serif';g.textAlign='center';g.fillText(t,selo?112:128,43);if(selo){g.fillStyle='#1d9bf0';g.beginPath();g.arc(232,32,21,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=6;g.beginPath();g.moveTo(222,32);g.lineTo(229,40);g.lineTo(243,24);g.stroke()}const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)}));s.scale.set(2,.5,1);S.add(s);return s}
-function recebe(m){if(!m||typeof m.id!=='string')return;if(m.fim)return tira(m.id);if(typeof m.t==='string')return confere(m.id,m.v).then(ok=>fala(String(m.nm||'Jogador').slice(0,14),m.t.slice(0,120),ok));if(![m.x,m.y,m.z,m.yw].every(Number.isFinite))return;let o=outros.get(m.id);
+function recebe(m){if(!m||typeof m.id!=='string')return;if(m.fim)return tira(m.id);if(typeof m.ev==='string')return evento(m);if(typeof m.t==='string')return confere(m.id,m.v).then(ok=>fala(String(m.nm||'Jogador').slice(0,14),m.t.slice(0,120),ok));if(![m.x,m.y,m.z,m.yw].every(Number.isFinite))return;let o=outros.get(m.id);
 if(!o){if(outros.size>=15)return;const nm=semSelo(limpa(String(m.nm||'Jogador').slice(0,14)));o={d:doll(0x2ecc71,m.x,m.z),tag:etiqueta(nm),m,nome:nm};Object.assign(o.d,{x:m.x,y:m.y,z:m.z});outros.set(m.id,o)}o.m=m;o.visto=Date.now();if(m.v&&m.v!==o.v&&!o.selo){o.v=m.v;const eu=o;confere(m.id,m.v).then(ok=>{if(ok&&!eu.selo&&outros.get(m.id)===eu){eu.selo=1;S.remove(eu.tag);eu.tag=etiqueta(eu.nome,1)}})}}
 const ONLINE=()=>!!window.Peer&&location.protocol==='https:'&&!/claude/.test(location.hostname);
 function falhou(e){status('Sem conexão com o servidor. O modo online funciona com o jogo no seu site.')}
@@ -639,11 +639,30 @@ for(const v of(l||[]).slice(0,30)){const n=String(v.sala);if(/^[a-z0-9-]{1,20}$/
 botao('➕ Criar servidor',()=>vai('parque-'+(100+Math.random()*900|0)));botao('🔄 Atualizar',abreLista);botao('Jogar sozinho / fechar',()=>painel.style.display='none')})}
 const verSalas=document.createElement('button');verSalas.textContent='🌐 Servidores';verSalas.onclick=abreLista;caixaNet.append(verSalas);
 const priv=document.createElement('label');priv.innerHTML='<input type="checkbox" id="privada"> Privado';caixaNet.append(priv);
-setInterval(()=>{if(!peer)return;const c=pos(me),m={id:peer.id,nm:meuNome,v:prova,x:me.down?c.x:me.x,y:me.down?0:me.y,z:me.down?c.z:me.z,yw:me.yaw,p:me.down?me.p.map(q=>q.c.toArray()):0};
+setInterval(()=>{if(!peer)return;const c=pos(me),m={id:peer.id,nm:meuNome,v:prova,x:me.down?c.x:me.x,y:me.down?0:me.y,z:me.down?c.z:me.z,yw:me.yaw,p:me.down?me.p.map(q=>q.c.toArray()):0,a:segura?'hold':at>0?an:0,pt:pitch};
 if(host){if(host.open)host.send(m)}else for(const o of conns)if(o.open)o.send(m);if(sala&&$('srv').textContent.startsWith('Servidor:'))status('Servidor: '+sala+' · '+(outros.size+1)+' jogador(es)')},100);
-function netStep(){for(const[id,o]of outros){if(Date.now()-o.visto>5000){tira(id);continue}const{d,m,tag}=o;
-if(Array.isArray(m.p)&&m.p.length===d.p.length){d.rag=1;d.p.forEach((q,i)=>q.c.fromArray(m.p[i]));d.yaw=m.yw}else{const mv=Math.hypot(m.x-d.x,m.z-d.z);d.rag=0;d.x+=(m.x-d.x)*.25;d.y+=(m.y-d.y)*.25;d.z+=(m.z-d.z)*.25;d.yaw=m.yw;stand(d,mv>.1?1:0)}
-draw(d);tag.position.copy(d.p[0].c).y+=.75}}
+/* rasteira e agarrão (sem dano) */
+let segura=null,preso=null,levanta=0,espera=0;
+const manda=m=>{if(!peer)return;m.id=peer.id;if(host){if(host.open)host.send(m)}else for(const o of conns)if(o.open)o.send(m)};
+const pertoJogador=()=>[...outros].map(([id,o])=>({id,o,l:dist(o.d,me)})).filter(j=>j.l<3.5&&Math.abs(j.o.d.y-me.y)<2).sort((a,b)=>a.l-b.l)[0];
+function solta(){if(!segura)return;const f=fwd();manda({ev:'solta',to:segura,x:f.x,z:f.z});segura=null}
+function evento(m){if(!peer||m.to!==peer.id)return;const o=outros.get(m.id);
+if(m.ev==='escapou'){if(segura===m.id)segura=null;return}
+if(m.ev==='solta'){if(preso!==m.id)return;preso=null;levanta=Date.now()+3000;if([m.x,m.z].every(Number.isFinite)){const x=Math.max(-1,Math.min(1,m.x))*.25,z=Math.max(-1,Math.min(1,m.z))*.25;for(const q of me.p){q.o.x=q.c.x-x;q.o.y=q.c.y-.1;q.o.z=q.c.z-z}}return}
+if(!o||menu||preso||dist(o.d,me)>6||Date.now()<espera)return;espera=Date.now()+1500;
+if(!me.down)fallMe(.1);if(m.ev==='pega')preso=m.id;else levanta=Date.now()+3000}
+const pegar=act.grab;act.grab=()=>{if(me.down)return;if(segura){an='grab';at=20;return solta()}const j=pertoJogador(),b=near(3.5);if(!held&&j&&(!b||j.l<dist(pos(b),me))){an='grab';at=20;segura=j.id;return manda({ev:'pega',to:j.id})}pegar()};
+function rasteira(){if(me.down||menu||me.ride||me.kart)return;an='kick';at=20;const j=pertoJogador(),b=near(3.5),f=fwd();if(j&&(!b||j.l<dist(pos(b),me)))return manda({ev:'rasteira',to:j.id});if(!b)return;b.own=0;b.fear=200;rag(b,V(),120);b.p.forEach((q,i)=>{const k=i>4?.28:i<2?-.16:0;q.o.x-=f.x*k+rd(.04);q.o.z-=f.z*k+rd(.04)})}
+const br=document.createElement('button');br.textContent='Rasteira';br.style.cssText='grid-column:1/-1';br.onpointerdown=rasteira;$('btns').append(br);addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat&&e.target.tagName!=='INPUT')rasteira()});
+function netStep(){if(segura&&(me.down||!outros.has(segura)))solta();
+if(preso){const g=outros.get(preso);if(!me.down){manda({ev:'escapou',to:preso});preso=null}else if(!g){preso=null;levanta=Date.now()+2000}else{const d=g.d,q=me.p[1];q.c.set(d.x+Math.sin(d.yaw)*2,d.y+2.6,d.z+Math.cos(d.yaw)*2);q.o.copy(q.c)}}
+if(!me.down)levanta=0;else if(levanta&&!preso&&Date.now()>levanta){levanta=0;getUp()}
+for(const[id,o]of outros){if(Date.now()-o.visto>5000){tira(id);continue}const{d,m,tag}=o;
+const caido=Array.isArray(m.p)&&m.p.length===d.p.length;
+if(caido){d.rag=1;d.p.forEach((q,i)=>q.c.fromArray(m.p[i]));d.yaw=m.yw}else{const mv=Math.hypot(m.x-d.x,m.z-d.z);d.rag=0;d.x+=(m.x-d.x)*.25;d.y+=(m.y-d.y)*.25;d.z+=(m.z-d.z)*.25;d.yaw+=Math.atan2(Math.sin(m.yw-d.yaw),Math.cos(m.yw-d.yaw))*.1;stand(d,mv>.1?1:0);
+const sx=Math.sin(d.yaw),sz=Math.cos(d.yaw),estica=(i,y,frente)=>{const q=d.p[i].c;q.x+=sx*frente;q.z+=sz*frente;q.y=d.y+y};
+if(m.a==='hit')estica(4,2.3,1.1);if(m.a==='push'||m.a==='grab'){estica(3,2.2,1);estica(4,2.2,1)}if(m.a==='hold'){estica(3,2.7,.9);estica(4,2.7,.9)}if(m.a==='kick')estica(6,.8,1.1)}
+draw(d);if(!caido&&Number.isFinite(m.pt))d.head.rotation.set(Math.max(-1,Math.min(1,m.pt)),m.yw,0,'YXZ');tag.position.copy(d.p[0].c).y+=.75}}
 /* mouse no computador: clique para travar, mova para olhar, Esc solta */
 R.domElement.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;if(document.pointerLockElement){if(e.button===0)act.hit()}else if(R.domElement.requestPointerLock)R.domElement.requestPointerLock()});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==R.domElement)return;yaw-=e.movementX*.003;pitch=Math.max(-1.3,Math.min(1.3,pitch+e.movementY*.003))});
