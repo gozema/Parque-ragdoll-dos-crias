@@ -803,4 +803,75 @@ let desde=0,presoDesde=0;const _net=netStep;netStep=()=>{const n=Date.now();
  _net()};
 })();
 </script>
+<script>
+/* ===== CÉREBRO QUE SONHA + 1000 JEITOS DE ANDAR ===== */
+(()=>{
+const CX=-34,CZ=128;
+const sala=group(),mat=c=>new T.MeshLambertMaterial({color:c});
+const chao=box(24,.12,24,0x333355,CX,.06,CZ,sala),fundo=box(.4,9,24,0x222244,CX-12,4.5,CZ,sala),
+ l1=box(24,9,.4,0x222244,CX,4.5,CZ-12,sala),l2=box(24,9,.4,0x222244,CX,4.5,CZ+12,sala);
+SOLID.push([CX-12,CZ,.6,12],[CX,CZ-12,12,.6],[CX,CZ+12,12,.6]);
+box(22,.05,3,0xb59a6d,-12,.04,CZ);
+/* cérebro gigante */
+const cer=group();cer.position.set(CX-8,10,CZ);
+for(let i=0;i<140;i++){const y=1-2*(i+.5)/140,r=Math.sqrt(1-y*y),a=i*2.4,x=Math.cos(a)*r,z=Math.sin(a)*r;
+ const m=sph(.75,i%3?0xff8fb3:0xe86a9a,x*3,y*2.4,z*3.6+(z>0?.35:-.35),cer);m.material.emissive.set(0x441122)}
+cyl(.5,.9,2.5,0xd9628f,0,-3,0,cer);cyl(1.5,2,7,0x39424a,CX-8,3.5,CZ);
+/* sonhos: o relógio escolhe, então todos veem o mesmo */
+let R_=1;const rn=()=>(R_=(R_*16807)%2147483647)/2147483647,
+ sp=()=>[CX-4+rn()*15,CZ-10+rn()*20];
+const SONHOS=[
+['Fundo do mar',0x0b5f80,0x083b55,(g,x,z,i)=>{if(i%2){cyl(.1,.3,1+rn()*3,0x2ecc71,x,1,z,g)}else{const y=1+rn()*5;sph(.6,0xff8c00,x,y,z,g).scale.set(1.5,.8,.5);cyl(0,.5,.7,0xffd23f,x-1,y,z,g).rotation.z=-1.57}}],
+['Espaço',0x05051a,0x0b0b2e,(g,x,z,i)=>{if(i<6)sph(.5+rn()*1.2,rn()*0xffffff|0,x,2+rn()*5,z,g);else sph(.08,0xffffff,x,rn()*8,z,g)}],
+['Floresta encantada',0x2f6b2a,0x14361f,(g,x,z,i)=>{if(i%3){cyl(.2,.3,2.5,0x6a4a30,x,1.2,z,g);cyl(0,1.4,2.8,0x3f8a34,x,3.6,z,g)}else{cyl(.15,.2,.7,0xfff3e0,x,.35,z,g);sph(.6,0xd62828,x,.8,z,g).scale.y=.6}}],
+['Deserto',0xe0b96a,0xf2a65a,(g,x,z,i)=>{if(i%3){cyl(.3,.3,2.5,0x2e8b57,x,1.2,z,g);box(1.4,.3,.3,0x2e8b57,x,1.6,z,g)}else cyl(0,1.8,2.6,0xc9973f,x,1.3,z,g)}],
+['Cidade futurista',0x2b2f3a,0x2a1450,(g,x,z,i)=>{const h=1+rn()*5;box(1.4,h,1.4,[0x39e0ff,0xff4dd8,0x8b3dff][i%3],x,h/2,z,g)}],
+['Mundo dos doces',0xffb3d1,0xffd6e8,(g,x,z,i)=>{cyl(.08,.08,2,0xffffff,x,1,z,g);sph(.7,[0xff4d6d,0x39a9ff,0xffd23f,0x2ecc71][i%4],x,2.4,z,g).scale.z=.4}],
+['Vulcão',0x3a1005,0x5a1a0a,(g,x,z,i)=>{if(i%2){cyl(.3,1.6,2+rn()*2,0x3a2a22,x,1.2,z,g)}else sph(.3,0xff5400,x,.5+rn()*4,z,g)}],
+['Reino de gelo',0xdff6ff,0x7cc8da,(g,x,z,i)=>{if(i%2)cyl(0,.6,1.5+rn()*3,0x9fe8ff,x,1.2,z,g);else{sph(.8,0xffffff,x,.8,z,g);sph(.5,0xffffff,x,1.9,z,g);cyl(0,.1,.5,0xff8c00,x+.6,1.9,z,g).rotation.z=-1.57}}]];
+let obj=null,num=-1;
+function sonha(n){num=n;R_=(n*48271)%2147483646+1;rn();rn();
+ if(obj){obj.traverse(m=>{if(m.geometry&&!m.isSprite){m.geometry.dispose();m.material.dispose()};if(m.isSprite){m.material.map.dispose();m.material.dispose()}});S.remove(obj)}
+ obj=group();const[nome,pc,wc,f]=SONHOS[rn()*SONHOS.length|0];
+ chao.material.color.set(pc);for(const m of[fundo,l1,l2])m.material.color.set(wc);
+ for(let i=0;i<30;i++){const g=group(obj),[x,z]=sp();f(g,x,z,i);g.userData.f=rn()*6}
+ obj.traverse(m=>{if(m.isMesh){m.material.emissive.copy(m.material.color).multiplyScalar(.3);m.material.transparent=true;m.material.opacity=.82}});
+ sign('Sonho: '+nome,CX+8,CZ,8);const s=S.children[S.children.length-1];obj.add(s)}
+let k=0;const passo=step;step=()=>{passo();k++;const n=Math.floor(Date.now()/25000);if(n!==num)sonha(n);
+ cer.scale.setScalar(1+Math.sin(k*.05)*.05);cer.rotation.y=Math.sin(k*.01)*.3;
+ for(const g of obj.children)if(!g.isSprite)g.position.y=Math.sin(k*.03+g.userData.f)*.15+.15};
+/* bots também entram */
+GOAL.cerebro={x:CX+10,z:CZ};NOVO.cerebro=b=>{b.tx=CX-3+Math.random()*10;b.tz=CZ+Math.random()*16-8;b.t=900};
+setInterval(()=>{if(host&&host.open)return;const l=bots.filter(b=>!b.toy&&!b.rag&&!b.dead&&!b.fear&&b.state==='andar'&&b!==held);const b=l[Math.random()*l.length|0];
+ if(b&&Math.random()<.5){b.toy='cerebro';b.own=1;b.wait=4000}},6000);
+SPOTS.push(['Cérebro que sonha',CX+18,CZ]);$('ir').add(new Option('Cérebro que sonha'));
+
+/* 1000 jeitos de andar: 10 braços x 10 pernas x 10 corpos */
+const BR=['soldado','zumbi','avião','vitória','robô','nadador','boxeador','asas','acenando','dançarino'],
+ PE=['normal','marcha','pulinho','aberto','chutando','na ponta','passo largo','canguru','samba','ninja'],
+ CO=['reto','rebolado','curvado','metido','pinguim','saltitante','bêbado de sono','agachado','gigante','onda'];
+const nome=v=>'#'+(v+1)+' '+BR[v/100|0]+', '+PE[(v/10|0)%10]+', '+CO[v%10];
+const _stand=stand;stand=(d,w=0)=>{_stand(d,w);const v=d.estilo;if(!w||!(v>=0&&v<1000))return;
+ const t_=Date.now()/130+d.ph,s=Math.sin(t_),c=Math.cos(t_),a=v/100|0,p=(v/10|0)%10,o=v%10,fx=Math.sin(d.yaw),fz=Math.cos(d.yaw),
+ mv=(i,lado,y,f)=>{const q=d.p[i];q.c.x+=fz*lado+fx*f;q.c.z+=-fx*lado+fz*f;q.c.y+=y;q.o.copy(q.c)};
+ for(const[i,e]of[[3,-1],[4,1]]){const A=[[0,.2,s*e*.9],[0,.9,1],[e*.5,.9,0],[e*.1,2,0],[0,.6,s*e>0?.8:.1],[0,1+c*e*.8,s*e*.8],[-e*.3,1,.5+Math.max(0,s*e)*.7],[e*.4,.9+s*.7,0],e>0?[.2+s*.4,1.9,0]:[0,0,0],[e*.2,1+s*e*.8,c*.4]][a];mv(i,...A)}
+ for(const[i,e]of[[5,-1],[6,1]]){const h=Math.max(0,s*e),P=[[0,0,0],[0,h*.8,h*.5],[0,Math.abs(s)*.5,0],[e*.4,0,0],[0,h*.5,h*1.1],[0,.2,-s*e*.2],[0,h*.2,s*e*.7],[-e*.15,Math.abs(s)*.8,0],[s*.35,h*.3,0],[e*.25,h*.3,s*e*.5]][p];mv(i,...P)}
+ const C=[[0,0,0],[s*.3,0,0],[0,-.3,.55],[0,.05,-.3],[s*.35,-.1,0],[0,Math.abs(s)*.45,0],[Math.sin(t_*.4)*.55,0,c*.2],[0,-.5,.15],[0,.5,0],[s*.2,c*.15,s*.3]][o];
+ for(const i of[0,1,3,4])mv(i,...C);mv(2,C[0]*.4,C[1]*.6,0)};
+let estilo=-1;try{estilo=+(localStorage.parqueAndar??-1);const r=JSON.parse(localStorage.parqueRoupa);if(r&&r.length>3){look=r;veste(me,look)}}catch(e){}
+const usa=()=>{look[3]=estilo;me.estilo=estilo;};
+setInterval(()=>{usa();for(const o of outros.values())o.d.estilo=Array.isArray(o.m.r)?o.m.r[3]:-1},500);
+const tela2=document.createElement('div');tela2.style.cssText=loja.style.cssText;tela2.style.display='none';tela2.style.zIndex=7;document.body.append(tela2);
+let pg=0;function anda(){if(tela2.style.display==='none')return;const g={x:me.x,z:me.z};me.x=0;me.z=15;modelo.estilo=estilo;stand(modelo,1);draw(modelo);me.x=g.x;me.z=g.z;pv.render(cena,cam);requestAnimationFrame(anda)}
+function bt(p,t,f){const b=document.createElement('button');b.textContent=t;b.style.cssText='margin:3px;padding:8px;font-size:12px';b.onclick=f;p.append(b);return b}
+function lista(){tela2.textContent='🚶 1000 jeitos de andar, grátis';tela2.append(pv.domElement);
+ const g=document.createElement('div');g.style.cssText='display:grid;grid-template-columns:1fr 1fr';tela2.append(g);
+ for(let v=pg*10;v<pg*10+10;v++){const b=bt(g,nome(v),()=>{estilo=v;usa();try{localStorage.parqueAndar=v}catch(e){}lista()});if(v===estilo)b.style.borderColor='#2ecc71'}
+ bt(tela2,'◀',()=>{pg=(pg+99)%100;lista()});bt(tela2,(pg+1)+'/100',()=>{});bt(tela2,'▶',()=>{pg=(pg+1)%100;lista()});
+ bt(tela2,'🎲 Sortear',()=>{estilo=Math.random()*1000|0;pg=estilo/10|0;usa();lista()});
+ bt(tela2,'Normal',()=>{estilo=-1;usa();try{localStorage.parqueAndar=-1}catch(e){}lista()});
+ bt(tela2,'Fechar',()=>tela2.style.display='none')}
+const _loja=desenhaLoja;desenhaLoja=()=>{_loja();const b=bt(loja,'🚶 Jeitos de andar (1000)',e=>{e.stopPropagation();tela2.style.display='block';monta();lista();anda()});b.style.cssText='display:block;width:100%;padding:14px;background:#8b3dff';loja.insertBefore(b,loja.children[1])};
+})();
+</script>
 </body></html>
