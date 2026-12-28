@@ -649,11 +649,20 @@ function solta(){if(!segura)return;const f=fwd();manda({ev:'solta',to:segura,x:f
 function evento(m){if(!peer||m.to!==peer.id)return;const o=outros.get(m.id);
 if(m.ev==='escapou'){if(segura===m.id)segura=null;return}
 if(m.ev==='solta'){if(preso!==m.id)return;preso=null;levanta=Date.now()+3000;if([m.x,m.z].every(Number.isFinite)){const x=Math.max(-1,Math.min(1,m.x))*.25,z=Math.max(-1,Math.min(1,m.z))*.25;for(const q of me.p){q.o.x=q.c.x-x;q.o.y=q.c.y-.1;q.o.z=q.c.z-z}}return}
-if(!o||menu||preso||dist(o.d,me)>6||Date.now()<espera)return;espera=Date.now()+1500;
-if(!me.down)fallMe(.1);if(m.ev==='pega')preso=m.id;else levanta=Date.now()+3000}
-const pegar=act.grab;act.grab=()=>{if(me.down)return;if(segura){an='grab';at=20;return solta()}const j=pertoJogador(),b=near(3.5);if(!held&&j&&(!b||j.l<dist(pos(b),me))){an='grab';at=20;segura=j.id;return manda({ev:'pega',to:j.id})}pegar()};
-function rasteira(){if(me.down||menu||me.ride||me.kart)return;an='kick';at=20;const j=pertoJogador(),b=near(3.5),f=fwd();if(j&&(!b||j.l<dist(pos(b),me)))return manda({ev:'rasteira',to:j.id});if(!b)return;b.own=0;b.fear=200;rag(b,V(),120);b.p.forEach((q,i)=>{const k=i>4?.28:i<2?-.16:0;q.o.x-=f.x*k+rd(.04);q.o.z-=f.z*k+rd(.04)})}
-const br=document.createElement('button');br.textContent='Rasteira';br.style.cssText='grid-column:1/-1';br.onpointerdown=rasteira;$('btns').append(br);addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat&&e.target.tagName!=='INPUT')rasteira()});
+if(!o||menu||preso||dist(o.d,me)>(m.ev==='bate'?32:6)||Date.now()<espera)return;espera=Date.now()+1500;
+if(!me.down)fallMe(.1);if(m.ev==='bate'||m.ev==='empurra'){const l=dist(o.d,me)||1,v=m.ev==='bate'?.22:.35,x=(me.x-o.d.x)/l*v,z=(me.z-o.d.z)/l*v;for(const q of me.p){q.o.x-=x;q.o.y-=.12;q.o.z-=z}}if(m.ev==='pega')preso=m.id;else levanta=Date.now()+3000}
+/* espera entre golpes em jogadores */
+const prontoEm={hit:0,push:0,grab:0,rasteira:0};
+function recarga(k,seg){const t=Date.now();if(t<prontoEm[k])return false;prontoEm[k]=t+seg*1000;const b=document.querySelector('[data-a='+k+']');b.style.opacity=.4;setTimeout(()=>b.style.opacity='',seg*1000);return true}
+function golpeJogador(k,alcance,mira,ev){const f=fwd(),olha=(x,z,l)=>((x-me.x)*f.x+(z-me.z)*f.z)/(l||1)>mira;
+const j=[...outros].map(([id,o])=>({id,o,l:dist(o.d,me)})).filter(j=>j.l<=alcance&&Math.abs(j.o.d.y-me.y)<2&&olha(j.o.d.x,j.o.d.z,j.l)).sort((a,b)=>a.l-b.l)[0];
+if(!j||bots.some(b=>!b.dead&&dist(pos(b),me)<j.l&&olha(pos(b).x,pos(b).z,dist(pos(b),me))))return false;
+if(recarga(k,2)){an=k;at=20;manda({ev,to:j.id})}return true}
+const empurra=act.push;act.push=()=>{if(me.down||menu)return;if(!golpeJogador('push',3.5,.4,'empurra'))empurra()};
+const bate=act.hit;act.hit=()=>{if(me.down||menu)return;const r=WEAP[$('arma').selectedIndex].range;if(!golpeJogador('hit',r,r>5?.92:.4,'bate'))bate()};
+const pegar=act.grab;act.grab=()=>{if(me.down)return;if(segura){an='grab';at=20;return solta()}const j=pertoJogador(),b=near(3.5);if(!held&&j&&(!b||j.l<dist(pos(b),me))){if(recarga('grab',5)){an='grab';at=20;segura=j.id;manda({ev:'pega',to:j.id})}return}pegar()};
+function rasteira(){if(me.down||menu||me.ride||me.kart)return;an='kick';at=20;const j=pertoJogador(),b=near(3.5),f=fwd();if(j&&(!b||j.l<dist(pos(b),me))){if(recarga('rasteira',3))manda({ev:'rasteira',to:j.id});return}if(!b)return;b.own=0;b.fear=200;rag(b,V(),120);b.p.forEach((q,i)=>{const k=i>4?.28:i<2?-.16:0;q.o.x-=f.x*k+rd(.04);q.o.z-=f.z*k+rd(.04)})}
+const br=document.createElement('button');br.textContent='Rasteira';br.dataset.a='rasteira';br.style.cssText='grid-column:1/-1';br.onpointerdown=rasteira;$('btns').append(br);addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat&&e.target.tagName!=='INPUT')rasteira()});
 function netStep(){if(segura&&(me.down||!outros.has(segura)))solta();
 if(preso){const g=outros.get(preso);if(!me.down){manda({ev:'escapou',to:preso});preso=null}else if(!g){preso=null;levanta=Date.now()+2000}else{const d=g.d,q=me.p[1];q.c.set(d.x+Math.sin(d.yaw)*2,d.y+2.6,d.z+Math.cos(d.yaw)*2);q.o.copy(q.c)}}
 if(!me.down)levanta=0;else if(levanta&&!preso&&Date.now()>levanta){levanta=0;getUp()}
