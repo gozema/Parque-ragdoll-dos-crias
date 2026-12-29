@@ -944,4 +944,23 @@ function abre(){tela3.style.display='block';tela3.textContent='🪙 '+moedas+' m
 const _loja=desenhaLoja;desenhaLoja=()=>{_loja();const b=bt(loja,'⭐ Habilidades e Premium',e=>{e.stopPropagation();abre()},'#1faa59');loja.insertBefore(b,loja.children[1])};
 })();
 </script>
+<script>
+/* ===== VOZ COM FILTRO: fala vira texto, é censurada e é lida em voz alta ===== */
+(()=>{
+const Rec=window.SpeechRecognition||window.webkitSpeechRecognition,sint=window.speechSynthesis;
+let ouvir=true;try{ouvir=localStorage.parqueOuvir!=='0'}catch(e){}
+const diz=t=>{if(!sint)return;const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';sint.speak(u)};
+const mic=document.createElement('button'),som=document.createElement('button');caixaNet.append(mic,som);
+const pinta=()=>{mic.textContent='🎤 Falar';mic.style.background='';som.textContent=ouvir?'🔊 Voz: ligada':'🔇 Voz: desligada'};pinta();
+som.onclick=()=>{ouvir=!ouvir;try{localStorage.parqueOuvir=ouvir?'1':'0'}catch(e){}if(sint){sint.cancel();if(ouvir)diz('voz ligada')}pinta()};
+const manual=()=>{papo.style.display='block';abre.textContent='💬 Chat';fala('Jogo','Toque no campo e use o microfone do teclado.');$('fala').focus()};
+let rec=null;
+mic.onclick=()=>{if(rec)return rec.stop();if(!peer)return alert('Entre em um servidor primeiro.');if(!Rec)return manual();
+ let erro=false;rec=new Rec();rec.lang='pt-BR';rec.interimResults=false;
+ rec.onresult=e=>{const antes=$('fala').value;$('fala').value=e.results[0][0].transcript.slice(0,120);$('manda').onclick();$('fala').value=antes};
+ rec.onerror=()=>{erro=true};rec.onend=()=>{rec=null;pinta();if(erro)manual()};
+ try{rec.start();mic.textContent='🔴 Ouvindo…';mic.style.background='#d62828'}catch(e){rec=null;manual()}};
+const _balao=window.balao;window.balao=(id,t)=>{_balao(id,t);const o=outros.get(id);if(ouvir&&o)diz(o.nome+' disse: '+t.replace(/#+/g,' bip '))};
+})();
+</script>
 </body></html>
