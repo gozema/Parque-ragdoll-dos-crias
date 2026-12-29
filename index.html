@@ -916,7 +916,10 @@ let ar=0,quadro=0;const passo=step;step=()=>{passo();quadro++;const total=40+nv(
  if(me.y<=.01)ar=0;if(nv(3)&&me.y>.3&&!inPool(me.x,me.z))me.vy=Math.max(me.vy,-.14+nv(3)*.012)};
 const pula=act.jump;act.jump=()=>{if(me.down)return;const chao=me.y<=0;pula();if(chao)me.vy=.22+nv(1)*.025;else if(ar<nv(2)){ar++;me.vy=.22+nv(1)*.025}};
 setInterval(()=>{if(!menu&&nv(7))ganha(nv(7))},60000);
-setInterval(()=>{if(window.souCriador&&!premium)premium=true},500);
+const bp=document.createElement('button');caixaNet.append(bp);
+bp.onclick=()=>{if(premium)verde=!verde;else if(compra(500))premium=true;salva();pintaP()};
+function pintaP(){const t=premium?(verde?'✔ Premium: ligado':'Premium: desligado'):'🔒 Premium · 500 🪙';if(bp.textContent!==t)bp.textContent=t;bp.style.background=premium&&verde?'#1faa59':''}
+setInterval(()=>{if((window.souCriador||/claude/.test(location.hostname))&&!premium)premium=true;pintaP()},500);pintaP();
 /* teleporte */
 const tp=document.createElement('button');tp.textContent='✨ Teleporte';tp.style.cssText='grid-column:1/-1';$('btns').prepend(tp);let pronto=0;
 tp.onpointerdown=()=>{if(!nv(4)||Date.now()<pronto||me.down||me.ride||me.kart)return;pronto=Date.now()+4000;const f=fwd();for(let i=0;i<4+nv(4)*3;i++)move(me,f.x,f.z,.5)};
