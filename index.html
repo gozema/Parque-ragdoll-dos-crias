@@ -945,22 +945,33 @@ const _loja=desenhaLoja;desenhaLoja=()=>{_loja();const b=bt(loja,'⭐ Habilidade
 })();
 </script>
 <script>
-/* ===== VOZ COM FILTRO: fala vira texto, é censurada e é lida em voz alta ===== */
+/* ===== VOZ AO VIVO (só em servidor privado) + BOTÕES MENORES ===== */
 (()=>{
-const Rec=window.SpeechRecognition||window.webkitSpeechRecognition,sint=window.speechSynthesis;
-let ouvir=true;try{ouvir=localStorage.parqueOuvir!=='0'}catch(e){}
-const diz=t=>{if(!sint)return;const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';sint.speak(u)};
-const mic=document.createElement('button'),som=document.createElement('button');caixaNet.append(mic,som);
-const pinta=()=>{mic.textContent='🎤 Falar';mic.style.background='';som.textContent=ouvir?'🔊 Voz: ligada':'🔇 Voz: desligada'};pinta();
-som.onclick=()=>{ouvir=!ouvir;try{localStorage.parqueOuvir=ouvir?'1':'0'}catch(e){}if(sint){sint.cancel();if(ouvir)diz('voz ligada')}pinta()};
-const manual=()=>{papo.style.display='block';abre.textContent='💬 Chat';fala('Jogo','Toque no campo e use o microfone do teclado.');$('fala').focus()};
-let rec=null;
-mic.onclick=()=>{if(rec)return rec.stop();if(!peer)return alert('Entre em um servidor primeiro.');if(!Rec)return manual();
- let erro=false;rec=new Rec();rec.lang='pt-BR';rec.interimResults=false;
- rec.onresult=e=>{const antes=$('fala').value;$('fala').value=e.results[0][0].transcript.slice(0,120);$('manda').onclick();$('fala').value=antes};
- rec.onerror=()=>{erro=true};rec.onend=()=>{rec=null;pinta();if(erro)manual()};
- try{rec.start();mic.textContent='🔴 Ouvindo…';mic.style.background='#d62828'}catch(e){rec=null;manual()}};
-const _balao=window.balao;window.balao=(id,t)=>{_balao(id,t);const o=outros.get(id);if(ouvir&&o)diz(o.nome+' disse: '+t.replace(/#+/g,' bip '))};
+const css=document.createElement('style');css.textContent='#hud{gap:3px!important;font-size:11px}#hud div{gap:3px!important;padding:3px!important}#hud button{font-size:11px!important;padding:4px 7px!important;border-width:1px!important;min-height:26px}#hud input:not([type=checkbox]),#hud select{padding:3px 6px!important}#hud label{font-size:11px}#info{font-size:11px;padding:4px!important}';document.head.append(css);
+let mic=null,ouvir=true;const vou=new Map(),vem=new Map();
+const bm=document.createElement('button'),bs=document.createElement('button');caixaNet.append(bm,bs);
+const pinta=()=>{bm.textContent=mic?'🎙️ Mic: ligado':'🎙️ Mic: desligado';bm.style.background=mic?'#d62828':'';bs.textContent=ouvir?'🔊 Ouvir: sim':'🔇 Ouvir: não'};pinta();
+/* quem manda na privacidade é quem criou o servidor */
+const privado=()=>host?!!outros.get('parqueragdoll-'+sala)?.m.pr:$('privada').checked;
+const _extra=window.extraSeg;window.extraSeg=()=>({..._extra(),pr:$('privada').checked?1:0});
+const toca=()=>{for(const v of vem.values()){v.a.muted=!ouvir;v.a.play().catch(()=>{})}};
+function desliga(){if(mic)mic.getTracks().forEach(t=>t.stop());mic=null;for(const c of vou.values())c.close();vou.clear();pinta()}
+bm.onclick=async()=>{toca();if(mic)return desliga();
+ if(!peer)return alert('Entre em um servidor primeiro.');
+ if(!privado())return alert('A voz só funciona em servidor privado: quem criar marca "Privado" e passa o nome só para os amigos.');
+ try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){return alert('Libere o microfone nos ajustes do navegador.')}pinta()};
+bs.onclick=()=>{ouvir=!ouvir;toca();pinta()};
+function fechaVem(id){const v=vem.get(id);if(!v)return;vem.delete(id);v.c.close();v.a.srcObject=null}
+setInterval(()=>{
+ if(peer&&!peer.temVoz){peer.temVoz=1;peer.on('call',c=>{if(!privado()||!outros.has(c.peer))return c.close();fechaVem(c.peer);
+  const a=new Audio();a.autoplay=true;a.setAttribute('playsinline','');vem.set(c.peer,{c,a});c.answer();
+  c.on('stream',s=>{a.srcObject=s;toca()});c.on('close',()=>{if(vem.get(c.peer)?.c===c)fechaVem(c.peer)})})}
+ if(mic&&(!peer||!privado()))desliga();
+ for(const[id,c]of vou)if(!outros.has(id)){c.close();vou.delete(id)}
+ for(const id of vem.keys())if(!outros.has(id)||!privado())fechaVem(id);
+ if(mic)for(const id of outros.keys())if(!vou.has(id)){const c=peer.call(id,mic);if(!c)continue;vou.set(id,c);const some=()=>{if(vou.get(id)===c)vou.delete(id)};c.on('close',some);c.on('error',some)}
+},1500);
+document.addEventListener('pointerdown',toca);
 })();
 </script>
 </body></html>
